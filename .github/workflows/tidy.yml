@@ -1,0 +1,26 @@
+name: Tidy up
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/tidy.yml]
+permissions:
+  contents: write
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" repo
+          cd repo
+          mkdir -p app/api/chat lib
+          git mv chat.tsx globals.css icon.svg layout.tsx page.tsx receipt.tsx app/
+          git mv route.ts app/api/chat/
+          git mv instructions.ts model.ts products.ts store.ts tools.ts lib/
+          git mv env.example .env.example
+          git mv download .gitignore
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Put files in their folders"
+          git push
