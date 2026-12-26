@@ -1,0 +1,46 @@
+name: Update
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/update.yml]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" repo
+          cd repo
+          git apply --unidiff-zero <<'END'
+          --- a/.env.example
+          +++ b/.env.example
+          @@ -8 +8 @@ AI_GATEWAY_API_KEY=
+          -# MODEL=anthropic/claude-haiku-5.5
+          +# MODEL=openai/gpt-5.4-nano
+          --- a/README.md
+          +++ b/README.md
+          @@ -14 +14,5 @@ Built with [Next.js](https://nextjs.org), the [Vercel AI SDK](https://ai-sdk.dev
+          -On Vercel the AI model runs through [AI Gateway](https://vercel.com/docs/ai-gateway) on your own account, so there is no second key to add.
+          +On Vercel the AI model runs through [AI Gateway](https://vercel.com/docs/ai-gateway) on your own account, so there is no second key to add. Vercel needs a payment method on your account first, even for its free monthly credit.
+          +
+          +The default model is in Vercel's free tier. For a stronger one, buy AI Gateway credits and set `MODEL`, such as `anthropic/claude-haiku-5.5`.
+          +
+          +If the chat says "Something went wrong", check those two things first. The exact error is in your Vercel logs.
+          --- a/app/api/chat/route.ts
+          +++ b/app/api/chat/route.ts
+          @@ -48 +48 @@ export async function POST(request: Request) {
+          -    maxOutputTokens: 800,
+          +    maxOutputTokens: 2000,
+          --- a/lib/model.ts
+          +++ b/lib/model.ts
+          @@ -4 +4 @@ import type { LanguageModel } from "ai";
+          -export const model: LanguageModel = process.env.MODEL || "anthropic/claude-haiku-5.5";
+          +export const model: LanguageModel = process.env.MODEL || "openai/gpt-5.4-nano";
+          END
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Use a free tier model by default"
+          git push
