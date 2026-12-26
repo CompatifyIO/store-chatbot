@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),
     tools,
     stopWhen: isStepCount(8),
-    maxOutputTokens: 800,
+    maxOutputTokens: 2000,
     abortSignal: request.signal,
   });
 

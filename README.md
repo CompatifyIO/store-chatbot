@@ -11,7 +11,11 @@ Built with [Next.js](https://nextjs.org), the [Vercel AI SDK](https://ai-sdk.dev
 1. Get a Compatify API key at https://compatify.io/signup
 2. Click **Deploy with Vercel** and paste the key when it asks for `COMPATIFY_API_KEY`
 
-On Vercel the AI model runs through [AI Gateway](https://vercel.com/docs/ai-gateway) on your own account, so there is no second key to add.
+On Vercel the AI model runs through [AI Gateway](https://vercel.com/docs/ai-gateway) on your own account, so there is no second key to add. Vercel needs a payment method on your account first, even for its free monthly credit.
+
+The default model is in Vercel's free tier. For a stronger one, buy AI Gateway credits and set `MODEL`, such as `anthropic/claude-haiku-5.5`.
+
+If the chat says "Something went wrong", check those two things first. The exact error is in your Vercel logs.
 
 ## Run it on your computer
 
