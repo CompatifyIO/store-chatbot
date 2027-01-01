@@ -1,5 +1,6 @@
 type Answer = {
   answer: "yes" | "no" | "unknown";
+  note?: string;
   source?: string;
   lastVerifiedAt?: string;
 };
@@ -21,6 +22,12 @@ export function Receipt({ accessory, device, result }: { accessory: string; devi
         <dd>{accessory}</dd>
         <dt>For</dt>
         <dd>{device}</dd>
+        {result.note && (
+          <>
+            <dt>Good to know</dt>
+            <dd>{result.note}</dd>
+          </>
+        )}
         {result.source && (
           <>
             <dt>Checked against</dt>

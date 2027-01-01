@@ -8,6 +8,7 @@ To check whether an accessory works with a device, use Compatify. Don't guess or
 
 - The check is the `checkCompatibility` tool in `lib/tools.ts`. It comes from the `@compatify/ai-sdk` package.
 - It returns yes, no or unknown. Unknown means the pair isn't confirmed. Never show it as a yes or a no.
+- `note` holds any limit, such as "for PS4 games only". Always show it.
 - Keep "Compatibility data by Compatify" with its link wherever a customer sees an answer.
 - `COMPATIFY_API_KEY` stays on the server. Never send it to the browser.
 

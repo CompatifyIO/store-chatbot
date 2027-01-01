@@ -13,7 +13,7 @@ export const tools = {
   }),
 
   // Checks whether an accessory, part or refill works with a device or appliance.
-  // The answer is yes, no or unknown, with the source it was checked against.
+  // The answer is yes, no or unknown, with any limit and the source it was checked against.
   checkCompatibility: checkCompatibility(),
 };
 

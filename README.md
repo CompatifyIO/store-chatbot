@@ -56,6 +56,8 @@ export const tools = {
 | no | It doesn't work |
 | unknown | Couldn't confirm |
 
+If a yes has a limit, such as a drive that runs PS4 games but not PS5 games, the customer sees that too.
+
 Unknown is not a no. It means Compatify hasn't confirmed that pair, so the assistant says so instead of guessing.
 
 ## Before you open it to the public
