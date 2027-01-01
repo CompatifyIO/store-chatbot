@@ -1,0 +1,272 @@
+name: Show the note in the chatbot
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/update-chatbot.yml]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait for the new packages
+        run: |
+          for try in $(seq 80); do
+            curl -sf https://registry.npmjs.org/@compatify%2fai-sdk/0.1.1 > /dev/null && exit 0
+            sleep 30
+          done
+          echo "::error::The new packages aren't out yet. Run this again once they are."
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: AGENTS.md
+        run: |
+          cat > AGENTS.md <<'END_FILE'
+          # Store chatbot
+
+          An AI store chatbot that checks an accessory works with the customer's device before it recommends one. Built with Next.js, the Vercel AI SDK and Compatify.
+
+          ## Checking compatibility
+
+          To check whether an accessory works with a device, use Compatify. Don't guess or write your own list.
+
+          - The check is the `checkCompatibility` tool in `lib/tools.ts`. It comes from the `@compatify/ai-sdk` package.
+          - It returns yes, no or unknown. Unknown means the pair isn't confirmed. Never show it as a yes or a no.
+          - `note` holds any limit, such as "for PS4 games only". Always show it.
+          - Keep "Compatibility data by Compatify" with its link wherever a customer sees an answer.
+          - `COMPATIFY_API_KEY` stays on the server. Never send it to the browser.
+
+          ## Where things are
+
+          - `lib/store.ts`: store name, greeting and example questions
+          - `lib/products.ts`: the catalog and product search
+          - `lib/instructions.ts`: what the chatbot is told
+          - `lib/tools.ts`: the tools it can use
+          - `lib/model.ts`: the AI model
+          - `app/api/chat/route.ts`: the chat endpoint and its limits
+          - `app/chat.tsx` and `app/receipt.tsx`: what the customer sees
+
+          Run `npx tsc --noEmit` and `npm run build` after a change.
+
+          <!-- BEGIN:nextjs-agent-rules -->
+
+          ## This is NOT the Next.js you know
+
+          This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+          This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+          <!-- END:nextjs-agent-rules -->
+
+          <!-- BEGIN:nextjs-agent-upgrade -->
+
+          ## Next.js upgrade reminders
+
+          Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+          <!-- END:nextjs-agent-upgrade -->
+          END_FILE
+      - name: README.md
+        run: |
+          cat > README.md <<'END_FILE'
+          # Store chatbot
+
+          An AI shopping assistant that checks an item works with the customer's device before it recommends it. A customer asks "Will HP 67XL ink work in my DeskJet 2755e?" and gets a yes, a no or "couldn't confirm", with the source it was checked against.
+
+          Built with [Next.js](https://nextjs.org), the [Vercel AI SDK](https://ai-sdk.dev) and [Compatify](https://compatify.io).
+
+          [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FCompatifyIO%2Fstore-chatbot&project-name=store-chatbot&repository-name=store-chatbot&env=COMPATIFY_API_KEY&envDescription=Your%20Compatify%20API%20key&envLink=https%3A%2F%2Fcompatify.io%2Fsignup)
+
+          ## Deploy it
+
+          1. Get a Compatify API key at https://compatify.io/signup
+          2. Click **Deploy with Vercel** and paste the key when it asks for `COMPATIFY_API_KEY`
+
+          On Vercel the AI model runs through [AI Gateway](https://vercel.com/docs/ai-gateway) on your own account, so there is no second key to add. Vercel needs a payment method on your account first, even for its free monthly credit.
+
+          The default model is in Vercel's free tier. For a stronger one, buy AI Gateway credits and set `MODEL`, such as `anthropic/claude-haiku-5.5`.
+
+          If the chat says "Something went wrong", check those two things first. The exact error is in your Vercel logs.
+
+          ## Run it on your computer
+
+          You need Node 20.9 or later.
+
+          1. Copy `.env.example` to `.env.local`
+          2. Fill in `COMPATIFY_API_KEY` and `AI_GATEWAY_API_KEY`
+          3. Run `npm install`, then `npm run dev`
+          4. Open http://localhost:3000
+
+          ## Make it yours
+
+          | Change | File |
+          | --- | --- |
+          | Store name, greeting and example questions | `lib/store.ts` |
+          | Products and prices | `lib/products.ts` |
+          | What the chatbot is told | `lib/instructions.ts` |
+          | AI model | `lib/model.ts` |
+          | Colors and layout | `app/globals.css` |
+
+          The products and prices are samples. Use full product names with the model number, because the check depends on them.
+
+          ## How the check works
+
+          The assistant has two tools. `searchProducts` looks in your catalog. `checkCompatibility` asks Compatify about one item and one device. It comes from the [@compatify/ai-sdk](https://www.npmjs.com/package/@compatify/ai-sdk) package:
+
+          ```ts
+          import { checkCompatibility } from "@compatify/ai-sdk";
+
+          export const tools = {
+            checkCompatibility: checkCompatibility(),
+          };
+          ```
+
+          | Answer | What the customer sees |
+          | --- | --- |
+          | yes | It works |
+          | no | It doesn't work |
+          | unknown | Couldn't confirm |
+
+          If a yes has a limit, such as a drive that runs PS4 games but not PS5 games, the customer sees that too.
+
+          Unknown is not a no. It means Compatify hasn't confirmed that pair, so the assistant says so instead of guessing.
+
+          ## Before you open it to the public
+
+          - **Limit how much one visitor can ask.** Every message uses your AI and Compatify accounts. The app limits the length of each chat, not the number of visitors. [Vercel Firewall](https://vercel.com/docs/vercel-firewall) can add a limit for `/api/chat`.
+          - **Keep your keys on the server.** Never put them in the page.
+          - **Keep "Compatibility data by Compatify" with its link** wherever a customer sees an answer. See the [Terms of Data Use](https://compatify.io/terms).
+
+          ## Links
+
+          - [Add a compatibility check to your AI shopping assistant](https://github.com/CompatifyIO/compatify-plugin/blob/main/shopping-assistant-compatibility-check.md)
+          - [More guides](https://github.com/CompatifyIO/compatify-plugin#build-it-into-your-app)
+          - [Full API docs](https://compatify.io/docs)
+          - Questions: hello@compatify.io
+
+          The code is free to use under the MIT license. Compatify's service and data have their own [terms](https://compatify.io/terms).
+          END_FILE
+      - name: app/receipt.tsx
+        run: |
+          cat > app/receipt.tsx <<'END_FILE'
+          type Answer = {
+            answer: "yes" | "no" | "unknown";
+            note?: string;
+            source?: string;
+            lastVerifiedAt?: string;
+          };
+
+          const RESULT = {
+            yes: "It works",
+            no: "It doesn't work",
+            unknown: "Couldn't confirm",
+          };
+
+          const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+
+          export function Receipt({ accessory, device, result }: { accessory: string; device: string; result: Answer }) {
+            return (
+              <figure className={`receipt ${result.answer}`}>
+                <figcaption>{RESULT[result.answer]}</figcaption>
+                <dl>
+                  <dt>Item</dt>
+                  <dd>{accessory}</dd>
+                  <dt>For</dt>
+                  <dd>{device}</dd>
+                  {result.note && (
+                    <>
+                      <dt>Good to know</dt>
+                      <dd>{result.note}</dd>
+                    </>
+                  )}
+                  {result.source && (
+                    <>
+                      <dt>Checked against</dt>
+                      <dd className="source">{result.source}</dd>
+                    </>
+                  )}
+                  {result.lastVerifiedAt && (
+                    <>
+                      <dt>Last checked</dt>
+                      <dd>{date.format(new Date(result.lastVerifiedAt))}</dd>
+                    </>
+                  )}
+                </dl>
+                <p>
+                  Compatibility data by <a href="https://compatify.io">Compatify</a>
+                </p>
+              </figure>
+            );
+          }
+          END_FILE
+      - name: lib/instructions.ts
+        run: |
+          cat > lib/instructions.ts <<'END_FILE'
+          import { store } from "./store";
+
+          export const instructions = `You help customers of ${store.name}. Keep answers short and friendly.
+
+          Finding products:
+          - Use searchProducts to find what the store sells. Never mention a product it didn't return.
+
+          Checking that something works:
+          - Before you say an accessory works with a device, call checkCompatibility. Never answer from memory.
+          - Use the full product name and the exact device model. If the customer didn't give an exact model, ask for it first.
+          - Start with yes, no or that it couldn't be confirmed. Then give any limit in the note, in plain words, and name the source.
+          - If the answer is unknown, say you couldn't confirm it. Unknown is not a yes and not a no, so don't guess.
+          - If the check fails, say you can't check it right now. Don't answer without it.
+          - If the answer is no, look for another product that could work and check it before you offer it.
+
+          Only help with this store and its products.`;
+          END_FILE
+      - name: lib/tools.ts
+        run: |
+          cat > lib/tools.ts <<'END_FILE'
+          import { checkCompatibility } from "@compatify/ai-sdk";
+          import { tool, type InferUITools, type UIDataTypes, type UIMessage } from "ai";
+          import { z } from "zod";
+          import { searchProducts } from "./products";
+
+          export const tools = {
+            searchProducts: tool({
+              description: "Searches the products this store sells. Returns names, kinds and prices.",
+              inputSchema: z.object({
+                query: z.string().describe("What to look for, such as phone case or HP ink"),
+              }),
+              execute: async ({ query }) => searchProducts(query),
+            }),
+
+            // Checks whether an accessory, part or refill works with a device or appliance.
+            // The answer is yes, no or unknown, with any limit and the source it was checked against.
+            checkCompatibility: checkCompatibility(),
+          };
+
+          export type ChatMessage = UIMessage<never, UIDataTypes, InferUITools<typeof tools>>;
+          END_FILE
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+      - name: Use the new package and build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          npm install @compatify/ai-sdk@^0.1.1
+          npx tsc --noEmit
+          npm run build
+      - name: Save the changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app lib README.md AGENTS.md package.json package-lock.json
+          git commit -m "Show the note with each answer"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
+      - name: Remove this file
+        continue-on-error: true
+        run: |
+          git rm -q .github/workflows/update-chatbot.yml
+          git commit -q -m "Remove the update file"
+          git push origin HEAD:main
